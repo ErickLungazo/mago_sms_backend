@@ -39,6 +39,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('course-units', CourseUnitController::class);
     Route::apiResource('students', StudentController::class);
     Route::apiResource('staff', StaffController::class);
+    // Approval endpoints for staff (admin/principal only)
+    Route::post('/staff/{staff}/approve', [StaffController::class, 'approve']);
+    Route::post('/staff/bulk-approve', [StaffController::class, 'bulkApprove']);
     Route::apiResource('clubs', ClubController::class);
     Route::apiResource('counselling', CounsellingController::class);
     Route::apiResource('interventions', InterventionController::class);

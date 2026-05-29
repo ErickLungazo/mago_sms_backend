@@ -10,8 +10,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Staff extends Model
 {
     use SoftDeletes;
-    
-    protected $fillable = ['department_id', 'name', 'role_title', 'phone', 'email', 'specialisation', 'created_by', 'updated_by'];
+
+    protected $fillable = ['department_id', 'name', 'role_title', 'phone', 'email', 'specialisation', 'is_approved', 'created_by', 'updated_by'];
 
     public function department(): BelongsTo
     {

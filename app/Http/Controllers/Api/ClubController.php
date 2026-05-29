@@ -39,6 +39,10 @@ class ClubController extends Controller
             'student_leader_id' => 'nullable|exists:students,id',
         ]);
 
+        if (empty($validated['department_scope'])) {
+            unset($validated['department_scope']);
+        }
+
         $validated['created_by'] = auth()->id();
 
         $club = Club::create($validated);
@@ -67,6 +71,10 @@ class ClubController extends Controller
             'patron_staff_id' => 'nullable|exists:staff,id',
             'student_leader_id' => 'nullable|exists:students,id',
         ]);
+
+        if (array_key_exists('department_scope', $validated) && empty($validated['department_scope'])) {
+            $validated['department_scope'] = 'All departments';
+        }
 
         $validated['updated_by'] = auth()->id();
         $club->update($validated);

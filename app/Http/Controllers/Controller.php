@@ -101,6 +101,10 @@ abstract class Controller
             );
         }
 
+        if ($user->hasRole('dean')) {
+            return;
+        }
+
         if (!$user->hasAnyRole($roles)) {
             throw new HttpResponseException(
                 $this->errorResponse('Forbidden. You do not have the required access permissions.', [], 403)

@@ -28,23 +28,35 @@ class RolesAndPermissionsSeeder extends Seeder
         ];
 
         foreach ($permissions as $permission) {
-            Permission::create(['name' => $permission]);
+            Permission::firstOrCreate(['name' => $permission]);
         }
 
         // Create roles and assign created permissions
-        Role::create(['name' => 'admin'])->givePermissionTo(Permission::all());
-        Role::create(['name' => 'principal'])->givePermissionTo(['view analytics', 'manage staff']);
-        Role::create(['name' => 'hod'])->givePermissionTo(['manage courses', 'manage students', 'view analytics']);
-        Role::create(['name' => 'teacher'])->givePermissionTo(['manage students']);
-        Role::create(['name' => 'career_officer'])->givePermissionTo(['manage career guidance', 'manage students', 'view analytics']);
-        Role::create(['name' => 'counsellor'])->givePermissionTo(['manage counselling', 'manage students']);
+        $roles = [
+            'admin' => Permission::all(),
+            'principal' => ['view analytics', 'manage staff'],
+            'hod' => ['manage courses', 'manage students', 'view analytics'],
+            'teacher' => ['manage students'],
+            'career_officer' => ['manage career guidance', 'manage students', 'view analytics'],
+            'counsellor' => ['manage counselling', 'manage students'],
+            'dean' => ['view analytics', 'manage counselling', 'manage career guidance', 'manage students'],
+            'student' => [],
+        ];
+
+        foreach ($roles as $roleName => $permissionsToAssign) {
+            $role = Role::firstOrCreate(['name' => $roleName]);
+            $role->syncPermissions($permissionsToAssign);
+        }
 
         // Create a default admin user
-        $admin = User::factory()->create([
-            'name' => 'Admin User',
-            'email' => 'admin@mago.com',
-            'password' => Hash::make('password'),
-        ]);
+        $admin = User::where('email', 'admin@mago.com')->first();
+        if (! $admin) {
+            $admin = User::factory()->create([
+                'name' => 'Admin User',
+                'email' => 'admin@mago.com',
+                'password' => Hash::make('password'),
+            ]);
+        }
         $admin->assignRole('admin');
     }
 }

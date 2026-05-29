@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
@@ -26,6 +25,7 @@ class AuthController extends Controller
             ]);
         }
 
+        $user->load('staff.department');
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
@@ -37,6 +37,7 @@ class AuthController extends Controller
                 'email' => $user->email,
                 'roles' => $user->getRoleNames(),
                 'permissions' => $user->getAllPermissions()->pluck('name'),
+                'staff' => $user->staff?->toArray(),
             ],
         ]);
     }
@@ -51,12 +52,15 @@ class AuthController extends Controller
     public function me(Request $request)
     {
         $user = $request->user();
+        $user->load('staff.department');
+
         return response()->json([
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
             'roles' => $user->getRoleNames(),
             'permissions' => $user->getAllPermissions()->pluck('name'),
+            'staff' => $user->staff?->toArray(),
         ]);
     }
 }
