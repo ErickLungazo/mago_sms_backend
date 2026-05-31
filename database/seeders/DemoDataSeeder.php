@@ -3,72 +3,72 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use App\Models\Department;
-use App\Models\Course;
-use App\Models\Staff;
+use App\Models\Certification;
+use App\Models\CertificationLevel;
+use App\Models\Club;
+use App\Models\Intervention;
 use App\Models\Student;
+use App\Models\Staff;
+use App\Models\Department;
 
 class DemoDataSeeder extends Seeder
 {
     public function run(): void
     {
-        $depts = [
-            ['name' => 'Automotive Engineering', 'code' => 'AUTO', 'color' => '#1e40af'],
-            ['name' => 'Electrical & Electronics', 'code' => 'ELEC', 'color' => '#f59e0b'],
-            ['name' => 'Building & Civil Engineering', 'code' => 'BLDG', 'color' => '#b45309'],
-            ['name' => 'Fashion & Design', 'code' => 'FASH', 'color' => '#db2777'],
-            ['name' => 'Health Records Management', 'code' => 'HLTH', 'color' => '#059669'],
-            ['name' => 'Social Work & Community Dev', 'code' => 'SOCW', 'color' => '#7c3aed'],
-            ['name' => 'ICT & Computer Science', 'code' => 'ICT', 'color' => '#2563eb'],
-            ['name' => 'Office Administration', 'code' => 'OFFC', 'color' => '#4b5563'],
-            ['name' => 'Accounting & Finance', 'code' => 'ACCT', 'color' => '#111827'],
-            ['name' => 'Human Resource Management', 'code' => 'HRM', 'color' => '#6366f1'],
-            ['name' => 'Food & Beverage', 'code' => 'FNB', 'color' => '#ea580c'],
-            ['name' => 'Welding & Fabrication', 'code' => 'WELD', 'color' => '#374151'],
-            ['name' => 'Plumbing & Water Tech', 'code' => 'PLUM', 'color' => '#0891b2'],
-            ['name' => 'Cosmetology & Hairdressing', 'code' => 'COSM', 'color' => '#be185d'],
-            ['name' => 'Agriculture', 'code' => 'AGRI', 'color' => '#15803d'],
-        ];
+        // 1. Create Certifications
+        $cdacc = Certification::firstOrCreate(['acronym' => 'CDACC'], [
+            'name' => 'TVET CDACC',
+            'description' => 'TVET Curriculum Development, Assessment and Certification Council'
+        ]);
 
-        foreach ($depts as $deptData) {
-            $dept = Department::create($deptData);
+        $nita = Certification::firstOrCreate(['acronym' => 'NITA'], [
+            'name' => 'National Industrial Training Authority',
+            'description' => 'Industrial training and certification body'
+        ]);
 
-            // Add a sample staff member (HOD) for each dept
-            $staff = Staff::create([
-                'department_id' => $dept->id,
-                'name' => 'HOD ' . $deptData['name'],
-                'role_title' => 'HOD',
-                'email' => strtolower($deptData['code']) . '.hod@mago.com',
-                'phone' => '0700000000'
+        // 2. Create Certification Levels
+        CertificationLevel::firstOrCreate(['name' => 'Level 3', 'certification_id' => $cdacc->id], [
+            'duration_type' => 'Months',
+            'period_count' => 6,
+            'default_modules_count' => 5
+        ]);
+
+        CertificationLevel::firstOrCreate(['name' => 'Grade III', 'certification_id' => $nita->id], [
+            'duration_type' => 'Months',
+            'period_count' => 3,
+            'default_modules_count' => 1
+        ]);
+
+        // 3. Create Clubs
+        $staff = Staff::first();
+        $dept = Department::first();
+
+        Club::firstOrCreate(['name' => 'Entrepreneurship Club'], [
+            'patron_staff_id' => $staff ? $staff->id : null,
+            'department_scope' => $dept ? $dept->id : null
+        ]);
+
+        Club::firstOrCreate(['name' => 'Science & Robotics'], [
+            'patron_staff_id' => $staff ? $staff->id : null
+        ]);
+
+        // 4. Create some Interventions for existing students
+        $students = Student::limit(3)->get();
+        foreach ($students as $student) {
+            Intervention::firstOrCreate(['student_id' => $student->id, 'type' => 'One-on-one counselling'], [
+                'action_notes' => 'Student was feeling overwhelmed with the course load. Provided academic guidance and study plan.',
+                'status' => 'In Progress',
+                'logged_by_staff_id' => $staff ? $staff->id : null,
+                'created_by' => 1
             ]);
 
-            $dept->update(['hod_id' => $staff->id]);
-
-            // Add a sample course for some depts
-            if ($deptData['code'] === 'ELEC') {
-                Course::create([
-                    'department_id' => $dept->id,
-                    'name' => 'Electrical Installation',
-                    'duration' => '1 Year',
-                    'certification_type' => 'NITA'
-                ]);
-            }
-            if ($deptData['code'] === 'AUTO') {
-                Course::create([
-                    'department_id' => $dept->id,
-                    'name' => 'Motor Vehicle Mechanics',
-                    'duration' => '2 Years',
-                    'certification_type' => 'NITA'
-                ]);
-            }
-            if ($deptData['code'] === 'ICT') {
-                Course::create([
-                    'department_id' => $dept->id,
-                    'name' => 'Computer Science',
-                    'duration' => '2 Years',
-                    'certification_type' => 'KNEC'
-                ]);
-            }
+            \App\Models\JobPlacement::firstOrCreate(['student_id' => $student->id, 'employer_name' => 'Tech Solutions Ltd'], [
+                'position_role' => 'Junior Developer',
+                'start_date' => now()->subMonths(2),
+                'salary' => 45000,
+                'placement_type' => 'Employment',
+                'created_by' => 1
+            ]);
         }
     }
 }

@@ -10,35 +10,40 @@ class StudentController extends Controller
 {
     public function index(Request $request)
     {
-        $this->authorize('viewAny', Student::class);
-
         $query = Student::with(['course.department']);
 
-        // RBAC filtering
-        if (auth()->user()->hasRole('hod')) {
-            $query->whereHas('course.department', function ($q) {
-                $q->where('hod_id', auth()->user()->id);
-            });
-        } elseif (auth()->user()->hasRole('teacher')) {
-            $query->whereHas('course.department', function ($q) {
-                $q->where('id', auth()->user()->staff->department_id);
-            });
+        // RBAC filtering - Admins, Principals and Deans see everything
+        if (!auth()->user()->hasAnyRole(['admin', 'principal', 'dean'])) {
+            $staff = auth()->user()->staff;
+            if ($staff && $staff->department_id) {
+                $query->whereHas('course', function ($q) use ($staff) {
+                    $q->where('department_id', $staff->department_id);
+                });
+            }
         }
 
         // Filtering
-        if ($request->has('course_id')) {
+        if ($request->filled('course_id')) {
             $query->where('course_id', $request->course_id);
         }
-        if ($request->has('status')) {
+        if ($request->filled('department_id')) {
+            $query->whereHas('course', function ($q) use ($request) {
+                $q->where('department_id', $request->department_id);
+            });
+        }
+        if ($request->filled('gender')) {
+            $query->where('gender', $request->gender);
+        }
+        if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
-        if ($request->has('satisfaction')) {
+        if ($request->filled('satisfaction')) {
             $query->where('satisfaction', $request->satisfaction);
         }
-        if ($request->has('intake_year')) {
+        if ($request->filled('intake_year')) {
             $query->where('intake_year', $request->intake_year);
         }
-        if ($request->has('search')) {
+        if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function($q) use ($search) {
                 $q->where('name', 'LIKE', "%{$search}%")
@@ -47,7 +52,7 @@ class StudentController extends Controller
             });
         }
 
-        $students = $query->paginate($request->get('per_page', 15));
+        $students = $query->orderBy('name')->get();
 
         return $this->successResponse($students, 'Students retrieved successfully');
     }

@@ -12,6 +12,8 @@ use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\StudentController;
 use App\Http\Controllers\Api\JobPlacementController;
 use App\Http\Controllers\Api\AnalyticsController;
+use App\Http\Controllers\Api\CertificationController;
+use App\Http\Controllers\Api\CertificationLevelController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +38,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('departments', DepartmentController::class);
     Route::apiResource('courses', CourseController::class);
+    Route::apiResource('certifications', CertificationController::class);
+    Route::apiResource('certification-levels', CertificationLevelController::class);
     Route::apiResource('course-units', CourseUnitController::class);
     Route::apiResource('students', StudentController::class);
     Route::apiResource('staff', StaffController::class);

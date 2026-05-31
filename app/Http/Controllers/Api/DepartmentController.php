@@ -27,6 +27,14 @@ class DepartmentController extends Controller
         $query = Department::withCount(['students', 'courses', 'staff'])
             ->with('hod', 'courses');
 
+        // RBAC filtering - Admins, Principals and Deans see everything
+        if (!auth()->user()->hasAnyRole(['admin', 'principal', 'dean'])) {
+            $staff = auth()->user()->staff;
+            if ($staff && $staff->department_id) {
+                $query->where('id', $staff->department_id);
+            }
+        }
+
         if ($request->has('search')) {
             $search = $request->search;
             $query->where(function($q) use ($search) {
@@ -35,7 +43,7 @@ class DepartmentController extends Controller
             });
         }
 
-        $departments = $query->paginate($request->get('per_page', 15));
+        $departments = $query->orderBy('name')->get();
 
         return $this->successResponse($departments, 'Departments retrieved successfully');
     }

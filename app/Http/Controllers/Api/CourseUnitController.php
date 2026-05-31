@@ -57,18 +57,18 @@ class CourseUnitController extends Controller
         return $this->successResponse($unit, 'Course unit created successfully', 201);
     }
 
-    public function show(CourseUnit $courseUnit)
+    public function show(CourseUnit $course_unit)
     {
-        $this->authorize('view', $courseUnit);
+        $this->authorize('view', $course_unit);
 
-        $courseUnit->load('course.department');
+        $course_unit->load('course.department');
 
-        return $this->successResponse($courseUnit, 'Course unit retrieved successfully');
+        return $this->successResponse($course_unit, 'Course unit retrieved successfully');
     }
 
-    public function update(Request $request, CourseUnit $courseUnit)
+    public function update(Request $request, CourseUnit $course_unit)
     {
-        $this->authorize('update', $courseUnit);
+        $this->authorize('update', $course_unit);
         $this->authorizeRoles(['admin', 'principal', 'hod']);
 
         $validated = $request->validate([
@@ -77,18 +77,18 @@ class CourseUnitController extends Controller
         ]);
 
         $validated['updated_by'] = Auth::id();
-        $courseUnit->update($validated);
-        $courseUnit->load('course.department');
+        $course_unit->update($validated);
+        $course_unit->load('course.department');
 
-        return $this->successResponse($courseUnit, 'Course unit updated successfully');
+        return $this->successResponse($course_unit, 'Course unit updated successfully');
     }
 
-    public function destroy(CourseUnit $courseUnit)
+    public function destroy(CourseUnit $course_unit)
     {
-        $this->authorize('delete', $courseUnit);
+        $this->authorize('delete', $course_unit);
         $this->authorizeRoles(['admin', 'principal']);
 
-        $courseUnit->delete();
+        $course_unit->delete();
 
         return $this->successResponse(null, 'Course unit deleted successfully', 204);
     }

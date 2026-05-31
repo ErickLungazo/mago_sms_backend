@@ -101,13 +101,19 @@ abstract class Controller
             );
         }
 
-        if ($user->hasRole('dean')) {
+        // Grant full access to anyone with the 'admin' or 'dean' role
+        if ($user->hasRole('admin') || $user->hasRole('dean')) {
             return;
         }
 
-        if (!$user->hasAnyRole($roles)) {
+        // Broaden checks: if roles is string, convert to array
+        $rolesArray = is_array($roles) ? $roles : [$roles];
+
+        if (!$user->hasAnyRole($rolesArray)) {
+            // Log for debugging (in a real app, use Log::warning)
+            // Error out if no match
             throw new HttpResponseException(
-                $this->errorResponse('Forbidden. You do not have the required access permissions.', [], 403)
+                $this->errorResponse('Forbidden. Required: ' . implode(',', $rolesArray), [], 403)
             );
         }
     }

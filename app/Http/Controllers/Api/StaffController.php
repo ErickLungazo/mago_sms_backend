@@ -22,18 +22,18 @@ class StaffController extends Controller
         /** @var \App\Models\User|null $currentUser */
         $currentUser = Auth::user();
 
-        // RBAC filtering
-        if ($currentUser?->hasAnyRole(['admin', 'principal'])) {
-            // admins/principals see all staff
-        } elseif ($currentUser?->hasRole('hod')) {
-            // HOD sees all staff in their department (including pending)
-            $query->where('department_id', $currentUser->staff->department_id);
-        } elseif ($currentUser?->hasRole('teacher')) {
-            // teachers only see their own staff record (must be approved)
-            $query->where('id', $currentUser->staff->id ?? 0)->where('is_approved', true);
-        } else {
-            // other users only see approved staff
-            $query->where('is_approved', true);
+        // RBAC filtering - Admins and Principals see everything
+        if (!auth()->user()->hasAnyRole(['admin', 'principal', 'dean'])) {
+            if (auth()->user()->hasRole('hod')) {
+                // HOD sees all staff in their department (including pending)
+                $query->where('department_id', auth()->user()->staff->department_id ?? 0);
+            } elseif (auth()->user()->hasRole('teacher')) {
+                // teachers only see their own staff record (must be approved)
+                $query->where('id', auth()->user()->staff->id ?? 0)->where('is_approved', true);
+            } else {
+                // other users only see approved staff
+                $query->where('is_approved', true);
+            }
         }
 
         if ($request->has('department_id')) {
@@ -50,7 +50,7 @@ class StaffController extends Controller
             });
         }
 
-        $staff = $query->paginate($request->get('per_page', 15));
+        $staff = $query->orderBy('name')->get();
 
         return $this->successResponse($staff, 'Staff retrieved successfully');
     }

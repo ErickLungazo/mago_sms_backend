@@ -29,18 +29,15 @@ class CourseController extends Controller
     {
         $this->authorize('viewAny', Course::class);
 
-        $query = Course::with(['department'])
+        $query = Course::with(['department', 'certificationLevel.certification'])
             ->withCount(['students', 'units']);
 
-        // RBAC filtering
-        if (auth()->user()->hasRole('hod')) {
-            $query->whereHas('department', function ($q) {
-                $q->where('hod_id', auth()->user()->id);
-            });
-        } elseif (auth()->user()->hasRole('teacher')) {
-            $query->whereHas('department', function ($q) {
-                $q->where('id', auth()->user()->staff->department_id);
-            });
+        // RBAC filtering - Admins, Principals and Deans see everything
+        if (!auth()->user()->hasAnyRole(['admin', 'principal', 'dean'])) {
+            $staff = auth()->user()->staff;
+            if ($staff && $staff->department_id) {
+                $query->where('department_id', $staff->department_id);
+            }
         }
 
         if ($request->has('department_id')) {
@@ -51,7 +48,7 @@ class CourseController extends Controller
             $query->where('name', 'LIKE', "%{$search}%");
         }
 
-        $courses = $query->paginate($request->get('per_page', 15));
+        $courses = $query->orderBy('name')->get();
 
         return $this->successResponse($courses, 'Courses retrieved successfully');
     }
@@ -63,15 +60,16 @@ class CourseController extends Controller
 
         $validated = $request->validate([
             'department_id' => 'required|exists:departments,id',
+            'certification_level_id' => 'required|exists:certification_levels,id',
             'name' => 'required|string|max:255',
-            'duration' => 'required|integer|min:1|max:10',
-            'certification_type' => 'required|string|max:100',
+            'duration' => 'nullable|string|max:100',
+            'certification_type' => 'nullable|string|max:100',
         ]);
 
         $validated['created_by'] = auth()->id();
 
         $course = Course::create($validated);
-        $course->load('department');
+        $course->load(['department', 'certificationLevel.certification']);
 
         return $this->successResponse($course, 'Course created successfully', 201);
     }
@@ -82,6 +80,7 @@ class CourseController extends Controller
 
         $course->load([
             'department',
+            'certificationLevel.certification',
             'units',
             'students' => fn($q) => $q->limit(10)
         ])->append('students_count', 'units_count');
@@ -96,14 +95,15 @@ class CourseController extends Controller
 
         $validated = $request->validate([
             'department_id' => 'sometimes|exists:departments,id',
+            'certification_level_id' => 'sometimes|exists:certification_levels,id',
             'name' => 'sometimes|string|max:255',
-            'duration' => 'sometimes|integer|min:1|max:10',
-            'certification_type' => 'sometimes|string|max:100',
+            'duration' => 'nullable|string|max:100',
+            'certification_type' => 'nullable|string|max:100',
         ]);
 
         $validated['updated_by'] = auth()->id();
         $course->update($validated);
-        $course->load('department');
+        $course->load(['department', 'certificationLevel.certification']);
 
         return $this->successResponse($course, 'Course updated successfully');
     }

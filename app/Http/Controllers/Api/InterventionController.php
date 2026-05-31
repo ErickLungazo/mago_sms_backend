@@ -10,16 +10,27 @@ class InterventionController extends Controller
 {
     public function index(Request $request)
     {
-        $this->authorize('viewAny', Intervention::class);
-
         $query = Intervention::with([
             'student.course.department',
             'loggedBy'
         ]);
 
-        // Only career officers and above can view interventions
-        if (!auth()->user()->hasAnyRole(['admin', 'principal', 'career_officer'])) {
+        // Only authorized roles can view interventions
+        if (!auth()->user()->hasAnyRole(['admin', 'principal', 'career_officer', 'hod', 'counsellor', 'dean'])) {
             return $this->errorResponse('Unauthorized to view interventions', [], 403);
+        }
+
+        // RBAC filtering
+        if (auth()->user()->hasRole('hod')) {
+            $query->whereHas('student.course.department', function ($q) {
+                $q->where('hod_id', auth()->user()->id);
+            });
+        } elseif (auth()->user()->hasRole('counsellor')) {
+            // For counselors, they can see interventions they are assigned to or that they logged
+            $query->where(function($q) {
+                $q->where('logged_by_staff_id', auth()->user()->staff->id ?? 0)
+                  ->orWhere('created_by', auth()->user()->id);
+            });
         }
 
         // Default: show pending/ongoing interventions

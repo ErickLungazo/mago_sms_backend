@@ -14,11 +14,21 @@ class CounsellingController extends Controller
 
         $query = CounsellingSession::with(['student', 'counsellor.department']);
 
-        // Counsellors see only their own sessions
-        if (auth()->user()->hasRole('counsellor')) {
-            $query->where('counsellor_staff_id', auth()->user()->staff->id);
-        } elseif (auth()->user()->hasRole('teacher')) {
-            return $this->errorResponse('Unauthorized to view counselling sessions', [], 403);
+        // RBAC filtering - Admins and Principals see everything
+        $user = auth()->user();
+        if (!$user) {
+            return $this->errorResponse('Unauthorized', [], 401);
+        }
+
+        if (!$user->hasAnyRole(['admin', 'principal', 'dean'])) {
+            if ($user->hasRole('counsellor')) {
+                $staff = $user->staff;
+                if ($staff) {
+                    $query->where('counsellor_staff_id', $staff->id);
+                }
+            } elseif ($user->hasRole('teacher')) {
+                return $this->errorResponse('Unauthorized to view counselling sessions', [], 403);
+            }
         }
 
         if ($request->has('student_id')) {
@@ -37,7 +47,7 @@ class CounsellingController extends Controller
             $query->whereDate('session_date', '<=', $request->to_date);
         }
 
-        $sessions = $query->latest('session_date')->paginate($request->get('per_page', 15));
+        $sessions = $query->latest('session_date')->get();
 
         return $this->successResponse($sessions, 'Counselling sessions retrieved successfully');
     }
@@ -53,7 +63,7 @@ class CounsellingController extends Controller
             'session_type' => 'required|string|max:100',
             'confidential_notes' => 'required|string',
             'follow_up_date' => 'nullable|date|after_or_equal:session_date',
-            'status' => 'required|in:Scheduled,Completed,Cancelled,Follow-up Needed',
+            'status' => 'required|in:Pending,Open,Follow-up,Closed',
             'counsellor_staff_id' => 'required|exists:staff,id',
         ]);
 
@@ -116,18 +126,18 @@ class CounsellingController extends Controller
         });
     }
 
-    public function show(CounsellingSession $counsellingSession)
+    public function show(CounsellingSession $counselling)
     {
-        $this->authorize('view', $counsellingSession);
+        $this->authorize('view', $counselling);
 
-        $counsellingSession->load('student.course.department', 'counsellor');
+        $counselling->load('student.course.department', 'counsellor');
 
-        return $this->successResponse($counsellingSession, 'Counselling session retrieved successfully');
+        return $this->successResponse($counselling, 'Counselling session retrieved successfully');
     }
 
-    public function update(Request $request, CounsellingSession $counsellingSession)
+    public function update(Request $request, CounsellingSession $counselling)
     {
-        $this->authorize('update', $counsellingSession);
+        $this->authorize('update', $counselling);
         $this->authorizeRoles(['admin', 'principal', 'career_officer', 'counsellor']);
 
         $validated = $request->validate([
@@ -135,23 +145,29 @@ class CounsellingController extends Controller
             'session_type' => 'sometimes|string|max:100',
             'confidential_notes' => 'sometimes|string',
             'follow_up_date' => 'nullable|date|after_or_equal:session_date',
-            'status' => 'sometimes|in:Scheduled,Completed,Cancelled,Follow-up Needed',
+            'status' => 'sometimes|in:Pending,Open,Follow-up,Closed',
             'counsellor_staff_id' => 'sometimes|exists:staff,id',
         ]);
 
         $validated['updated_by'] = auth()->id();
-        $counsellingSession->update($validated);
-        $counsellingSession->load('student', 'counsellor');
+        $counselling->update($validated);
 
-        return $this->successResponse($counsellingSession, 'Counselling session updated successfully');
+        // If session is closed, ensure student status is Active (recovered/resolved)
+        if (isset($validated['status']) && $validated['status'] === 'Closed') {
+            $counselling->student()->update(['status' => 'Active']);
+        }
+
+        $counselling->load('student', 'counsellor');
+
+        return $this->successResponse($counselling, 'Counselling session updated successfully');
     }
 
-    public function destroy(CounsellingSession $counsellingSession)
+    public function destroy(CounsellingSession $counselling)
     {
-        $this->authorize('delete', $counsellingSession);
+        $this->authorize('delete', $counselling);
         $this->authorizeRoles(['admin', 'principal']);
 
-        $counsellingSession->delete();
+        $counselling->delete();
 
         return $this->successResponse(null, 'Counselling session deleted successfully', 204);
     }

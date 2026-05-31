@@ -11,11 +11,16 @@ class Course extends Model
 {
     use SoftDeletes;
     
-    protected $fillable = ['department_id', 'name', 'duration', 'certification_type', 'created_by', 'updated_by'];
+    protected $fillable = ['department_id', 'certification_level_id', 'name', 'duration', 'certification_type', 'created_by', 'updated_by'];
 
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);
+    }
+
+    public function certificationLevel(): BelongsTo
+    {
+        return $this->belongsTo(CertificationLevel::class);
     }
 
     public function units(): HasMany

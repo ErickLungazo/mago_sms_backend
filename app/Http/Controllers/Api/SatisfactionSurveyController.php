@@ -129,13 +129,13 @@ class SatisfactionSurveyController extends Controller
         });
     }
 
-    public function show(SatisfactionSurvey $satisfactionSurvey)
+    public function show(SatisfactionSurvey $survey)
     {
-        $this->authorize('view', $satisfactionSurvey);
+        $this->authorize('view', $survey);
 
-        $satisfactionSurvey->load('student.course.department');
+        $survey->load('student.course.department');
 
-        return $this->successResponse($satisfactionSurvey, 'Survey retrieved successfully');
+        return $this->successResponse($survey, 'Survey retrieved successfully');
     }
 
     public function publicStore(Request $request)
@@ -321,9 +321,9 @@ class SatisfactionSurveyController extends Controller
         }
     }
 
-    public function update(Request $request, SatisfactionSurvey $satisfactionSurvey)
+    public function update(Request $request, SatisfactionSurvey $survey)
     {
-        $this->authorize('update', $satisfactionSurvey);
+        $this->authorize('update', $survey);
 
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
@@ -347,7 +347,7 @@ class SatisfactionSurveyController extends Controller
             $validated['satisfaction_rating'] = $validated['is_satisfied'] ? 'Happy' : 'Unhappy';
         }
 
-        $oldRating = $satisfactionSurvey->satisfaction_rating;
+        $oldRating = $survey->satisfaction_rating;
         $validated['updated_by'] = Auth::id();
 
         if (isset($validated['satisfaction_rating'])) {
@@ -358,24 +358,24 @@ class SatisfactionSurveyController extends Controller
             }
         }
 
-        $satisfactionSurvey->update($validated);
+        $survey->update($validated);
 
         if (isset($validated['satisfaction_rating'])) {
-            Student::where('id', $satisfactionSurvey->student_id)
+            Student::where('id', $survey->student_id)
                 ->update(['satisfaction' => $validated['satisfaction_rating']]);
         }
 
-        $satisfactionSurvey->load('student.course.department');
+        $survey->load('student.course.department');
 
-        return $this->successResponse($satisfactionSurvey, 'Survey updated successfully');
+        return $this->successResponse($survey, 'Survey updated successfully');
     }
 
-    public function destroy(SatisfactionSurvey $satisfactionSurvey)
+    public function destroy(SatisfactionSurvey $survey)
     {
-        $this->authorize('delete', $satisfactionSurvey);
+        $this->authorize('delete', $survey);
         $this->authorizeRoles(['admin', 'principal']);
 
-        $satisfactionSurvey->delete();
+        $survey->delete();
 
         return $this->successResponse(null, 'Survey deleted successfully', 204);
     }

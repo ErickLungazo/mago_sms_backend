@@ -11,13 +11,18 @@ class JobPlacementController extends Controller
 {
     public function index(Request $request)
     {
-        $this->authorize('viewAny', JobPlacement::class);
-
         $query = JobPlacement::with('student.course.department');
 
-        // Only career officers and above
-        if (!auth()->user()->hasAnyRole(['admin', 'principal', 'career_officer'])) {
+        // Only authorized roles
+        if (!auth()->user()->hasAnyRole(['admin', 'principal', 'career_officer', 'hod', 'dean'])) {
             return $this->errorResponse('Unauthorized to view job placements', [], 403);
+        }
+
+        // RBAC filtering
+        if (auth()->user()->hasRole('hod')) {
+            $query->whereHas('student.course.department', function ($q) {
+                $q->where('hod_id', auth()->user()->id);
+            });
         }
 
         if ($request->has('student_id')) {
@@ -72,18 +77,18 @@ class JobPlacementController extends Controller
         return $this->successResponse($placement, 'Job placement recorded successfully', 201);
     }
 
-    public function show(JobPlacement $jobPlacement)
+    public function show(JobPlacement $job_placement)
     {
-        $this->authorize('view', $jobPlacement);
+        $this->authorize('view', $job_placement);
 
-        $jobPlacement->load('student.course.department');
+        $job_placement->load('student.course.department');
 
-        return $this->successResponse($jobPlacement, 'Job placement retrieved successfully');
+        return $this->successResponse($job_placement, 'Job placement retrieved successfully');
     }
 
-    public function update(Request $request, JobPlacement $jobPlacement)
+    public function update(Request $request, JobPlacement $job_placement)
     {
-        $this->authorize('update', $jobPlacement);
+        $this->authorize('update', $job_placement);
         $this->authorizeRoles(['admin', 'principal', 'career_officer']);
 
         $validated = $request->validate([
@@ -95,18 +100,18 @@ class JobPlacementController extends Controller
         ]);
 
         $validated['updated_by'] = auth()->id();
-        $jobPlacement->update($validated);
-        $jobPlacement->load('student.course.department');
+        $job_placement->update($validated);
+        $job_placement->load('student.course.department');
 
-        return $this->successResponse($jobPlacement, 'Job placement updated successfully');
+        return $this->successResponse($job_placement, 'Job placement updated successfully');
     }
 
-    public function destroy(JobPlacement $jobPlacement)
+    public function destroy(JobPlacement $job_placement)
     {
-        $this->authorize('delete', $jobPlacement);
+        $this->authorize('delete', $job_placement);
         $this->authorizeRoles(['admin', 'principal']);
 
-        $jobPlacement->delete();
+        $job_placement->delete();
 
         return $this->successResponse(null, 'Job placement deleted successfully', 204);
     }
