@@ -62,6 +62,9 @@ class StudentController extends Controller
         $this->authorize('create', Student::class);
         $this->authorizeRoles(['admin', 'principal', 'hod']);
 
+        $currentYear = date('Y');
+        $minYear = $currentYear - 3;
+
         $validated = $request->validate([
             'id' => 'required|string|unique:students,id',
             'course_id' => 'required|exists:courses,id',
@@ -70,7 +73,7 @@ class StudentController extends Controller
             'phone' => 'required|string|max:20',
             'county' => 'required|string|max:100',
             'gender' => 'required|in:Male,Female,Other',
-            'intake_year' => 'required|integer|min:2000|max:2100',
+            'intake_year' => "required|integer|min:{$minYear}|max:2100",
             'special_needs_notes' => 'nullable|string',
         ]);
 

@@ -1,0 +1,30 @@
+name: Deploy Laravel Backend
+
+on:
+  push:
+    branches:
+      - main # Triggers the deployment whenever you push to the main branch
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Sync Backend Files via SFTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.SFTP_HOST }}
+          username: ${{ secrets.SFTP_USERNAME }}
+          password: ${{ secrets.SFTP_PASSWORD }}
+          port: ${{ secrets.SFTP_PORT }}
+          # Exclude vendor and environment files so you don't overwrite server configs
+          exclude: |
+            **/.git*
+            **/node_modules/**
+            **/vendor/**
+            .env
+          local-dir: ./
+          # Destination path inside cPanel where your Laravel code lives
+          server-dir: ./public_html/mago-sms/mago-backend/
